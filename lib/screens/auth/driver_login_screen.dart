@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:cargoo_shared/cargoo_shared.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../home/driver_home_screen.dart';
@@ -19,6 +19,13 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
   bool _obscurePassword = true;
   String? _error;
 
+  /// Signs in, then checks that the account is a driver in good standing.
+  ///
+  /// - No `drivers` row (a customer account, or sign-up never finished):
+  ///   signed out again with a message.
+  /// - Status `inactive` or `suspended`: signed out with a message.
+  /// - Status `pending` is allowed in, so the driver can see the app while
+  ///   waiting for approval (they just cannot see jobs yet).
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -26,11 +33,30 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
       _error = null;
     });
     try {
-      final response = await SupabaseService.client.auth.signInWithPassword(
-        email: _emailController.text.trim(),
+      final auth = AuthApi();
+      await auth.signIn(
+        email: _emailController.text,
         password: _passwordController.text,
       );
-      if (response.user != null && mounted) {
+
+      final driver = await auth.fetchDriverProfile();
+      if (driver == null) {
+        await auth.signOut();
+        if (mounted) {
+          setState(() => _error = 'Esta conta não tem perfil de motorista.');
+        }
+        return;
+      }
+      if (driver.status == 'suspended' || driver.status == 'inactive') {
+        await auth.signOut();
+        if (mounted) {
+          setState(() => _error =
+              'Esta conta de motorista está desativada. Contacte o suporte.');
+        }
+        return;
+      }
+
+      if (mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const DriverHomeScreen()),
         );
@@ -47,6 +73,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
     }
   }
 
+  /// Sends a password-reset link to the typed e-mail address.
   Future<void> _resetPassword() async {
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@')) {

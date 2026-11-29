@@ -1,0 +1,23 @@
+name: cargoo_shared
+description: "Código compartilhado entre os apps Cargoo Cliente e Cargoo Motorista"
+version: 2.0.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.0.0
+  google_fonts: ^6.2.1
+  supabase_flutter: ^2.5.6
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    
+    {
+      "name": "Cargoo",
+      "request": "launch",
+      "type": "dart",
+      "program":"lib/main.dart",
+      "args": [
+        "--dart-define=SUPABASE_URL=https://ahzuyaeghftnccsjmfyx.supabase.co",
+        "--dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_xPrXoXlN2e-AlZV8gwAYmA_q5u30c5F"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:cargoo_shared/cargoo_shared.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../home/driver_home_screen.dart';
@@ -20,6 +20,11 @@ class _DriverRegisterScreenState extends State<DriverRegisterScreen> {
   final _plateController = TextEditingController();
   final _brandController = TextEditingController();
   final _modelController = TextEditingController();
+  final _yearController = TextEditingController();
+
+  /// Vehicle types shown as chips. Starts with the offline fallback list and
+  /// is replaced by the real `vehicle_types` rows once they load.
+  List<VehicleType> _vehicleTypes = VehicleType.fallback;
   VehicleType? _selectedType;
   bool _loading = false;
   String? _error;
@@ -28,8 +33,26 @@ class _DriverRegisterScreenState extends State<DriverRegisterScreen> {
   void initState() {
     super.initState();
     _selectedType = VehicleType.fallback.first;
+    _loadVehicleTypes();
   }
 
+  /// Loads the real vehicle types from Supabase. Fallback types have fake ids
+  /// that the database would reject, so registering a vehicle only works once
+  /// this has succeeded (checked in [_register]).
+  Future<void> _loadVehicleTypes() async {
+    try {
+      final types = await CargoApi().loadVehicleTypes();
+      if (!mounted || types.isEmpty) return;
+      setState(() {
+        _vehicleTypes = types;
+        _selectedType = types.first;
+      });
+    } catch (_) {
+      // Keep the fallback list; _register explains the problem if needed.
+    }
+  }
+
+  /// Builds a labelled text field used by all the form inputs.
   Widget _field({
     required String label,
     required String hint,
@@ -55,47 +78,82 @@ class _DriverRegisterScreenState extends State<DriverRegisterScreen> {
     ]);
   }
 
+  /// The vehicle section is optional, but once a plate is typed the brand and
+  /// model become required (the database does not accept empty ones).
+  String? _requiredWithPlate(String? value) {
+    final hasPlate = _plateController.text.trim().isNotEmpty;
+    return hasPlate && (value == null || value.trim().isEmpty)
+        ? 'Obrigatório.'
+        : null;
+  }
+
+  /// Same rule for the year, which must also be a sensible number.
+  String? _yearValidator(String? value) {
+    if (_plateController.text.trim().isEmpty) return null;
+    final year = int.tryParse((value ?? '').trim());
+    if (year == null || year < 1980 || year > DateTime.now().year + 1) {
+      return 'Ano inválido.';
+    }
+    return null;
+  }
+
+  /// Creates the Auth account and the `drivers` row (status `pending`), then
+  /// the vehicle if one was filled in, and opens the driver home screen.
+  ///
+  /// If the account is created but the vehicle cannot be saved, the driver is
+  /// still taken to the home screen with a warning; registering again would
+  /// fail because the e-mail already exists.
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
+
+    final hasVehicle = _plateController.text.trim().isNotEmpty;
+    if (hasVehicle && !(_selectedType?.isFromDatabase ?? false)) {
+      setState(() => _error =
+          'Não foi possível carregar os tipos de veículo. Verifique a ligação e tente novamente.');
+      _loadVehicleTypes();
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      // O trigger `on_auth_user_created_driver` (SQL) já cria a linha em
-      // `drivers` automaticamente quando user_type = 'driver'.
-      final auth = await SupabaseService.client.auth.signUp(
-        email: _emailController.text.trim(),
+      await AuthApi().signUpDriver(
+        fullName: _nameController.text,
+        email: _emailController.text,
+        phone: _phoneController.text,
+        licenseNumber: _licenseController.text,
         password: _passwordController.text,
-        data: {
-          'name': _nameController.text.trim(),
-          'phone': _phoneController.text.trim(),
-          'user_type': 'driver'
-        },
       );
 
-      if (auth.user != null) {
-        await SupabaseService.client
-            .from('drivers')
-            .update({'license_number': _licenseController.text.trim()}).eq(
-                'driver_id', auth.user!.id);
-
-        if (_plateController.text.trim().isNotEmpty) {
-          await SupabaseService.client.from('vehicles').insert({
-            'driver_id': auth.user!.id,
-            'vehicle_type_id': _selectedType!.id,
-            'plate_number': _plateController.text.trim(),
-            'brand': _brandController.text.trim(),
-            'model': _modelController.text.trim(),
-          });
+      String? vehicleWarning;
+      if (hasVehicle) {
+        try {
+          await VehicleApi().addMyVehicle(
+            vehicleTypeId: _selectedType!.id,
+            plateNumber: _plateController.text,
+            brand: _brandController.text,
+            model: _modelController.text,
+            year: int.parse(_yearController.text.trim()),
+          );
+        } on StateError catch (e) {
+          vehicleWarning = e.message;
+        } catch (_) {
+          vehicleWarning = 'Conta criada, mas não foi possível guardar o veículo.';
         }
       }
 
-      if (auth.user != null && mounted) {
-        Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const DriverHomeScreen()));
+      if (!mounted) return;
+      if (vehicleWarning != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(vehicleWarning)));
       }
+      Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const DriverHomeScreen()));
     } on AuthException catch (e) {
+      setState(() => _error = e.message);
+    } on StateError catch (e) {
       setState(() => _error = e.message);
     } catch (_) {
       setState(
@@ -115,6 +173,7 @@ class _DriverRegisterScreenState extends State<DriverRegisterScreen> {
     _plateController.dispose();
     _brandController.dispose();
     _modelController.dispose();
+    _yearController.dispose();
     super.dispose();
   }
 
@@ -231,14 +290,13 @@ class _DriverRegisterScreenState extends State<DriverRegisterScreen> {
                             return Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
-                                children: VehicleType.fallback.map((vehicle) {
+                                children: _vehicleTypes.map((vehicle) {
                                   final selected =
                                       vehicle.id == _selectedType?.id;
                                   return SizedBox(
                                     width: itemWidth,
                                     child: ChoiceChip(
-                                      avatar: Icon(
-                                          Icons.local_shipping_outlined,
+                                      avatar: Icon(vehicle.icon,
                                           size: 17,
                                           color: selected
                                               ? AppColors.primaryDark
@@ -267,25 +325,43 @@ class _DriverRegisterScreenState extends State<DriverRegisterScreen> {
                                 }).toList());
                           }),
                           const SizedBox(height: 16),
-                          Row(children: [
-                            Expanded(
-                                child: _field(
-                                    label: 'Marca',
-                                    hint: 'Ex.: Toyota',
-                                    controller: _brandController)),
-                            const SizedBox(width: 12),
-                            Expanded(
-                                child: _field(
-                                    label: 'Modelo',
-                                    hint: 'Ex.: Hiace',
-                                    controller: _modelController)),
-                          ]),
+                          Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                    child: _field(
+                                        label: 'Marca',
+                                        hint: 'Ex.: Toyota',
+                                        controller: _brandController,
+                                        validator: _requiredWithPlate)),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                    child: _field(
+                                        label: 'Modelo',
+                                        hint: 'Ex.: Hiace',
+                                        controller: _modelController,
+                                        validator: _requiredWithPlate)),
+                              ]),
                           const SizedBox(height: 16),
-                          _field(
-                              label: 'Matrícula',
-                              hint: 'LD-00-00-XX',
-                              controller: _plateController,
-                              icon: Icons.directions_car_outlined),
+                          Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                    flex: 2,
+                                    child: _field(
+                                        label: 'Matrícula',
+                                        hint: 'LD-00-00-XX',
+                                        controller: _plateController,
+                                        icon: Icons.directions_car_outlined)),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                    child: _field(
+                                        label: 'Ano',
+                                        hint: 'Ex.: 2018',
+                                        controller: _yearController,
+                                        keyboardType: TextInputType.number,
+                                        validator: _yearValidator)),
+                              ]),
                           if (_error != null) ...[
                             const SizedBox(height: 16),
                             Container(
@@ -349,6 +425,7 @@ class _DriverRegisterScreenState extends State<DriverRegisterScreen> {
   }
 }
 
+/// Small grey section heading ("DADOS PESSOAIS", "O SEU VEÍCULO").
 class _RegistrationSectionTitle extends StatelessWidget {
   final String title;
 
