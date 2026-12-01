@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:cargoo_shared/cargoo_shared.dart';
 
+
 class ActiveRideScreen extends StatefulWidget {
   final String rideId;
   const ActiveRideScreen({super.key, required this.rideId});
@@ -12,7 +13,7 @@ class ActiveRideScreen extends StatefulWidget {
 }
 
 class _ActiveRideScreenState extends State<ActiveRideScreen> {
-  Ride? _ride;
+  RideModel? _ride;
   Map<String, dynamic>? _client;
   StreamSubscription<List<Map<String, dynamic>>>? _rideSubscription;
   bool _updating = false;
@@ -37,7 +38,7 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
         .eq('ride_id', widget.rideId)
         .listen((rows) async {
           if (rows.isEmpty || !mounted) return;
-          final ride = Ride.fromMap(rows.first);
+          final ride = RideModel.fromMap(rows.first);
           setState(() => _ride = ride);
           if (_client == null) {
             try {

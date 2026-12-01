@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../services/supabase_service.dart';
-import '../models/chat.dart';
+import '../models/chat_model.dart';
 
 /// Ecrã de conversa reutilizado pelos dois apps. `isDriver` diz de que lado
 /// o utilizador atual está, para desenhar as bolhas de mensagem e gravar

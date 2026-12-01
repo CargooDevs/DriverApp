@@ -1,9 +1,9 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../models/core_models.dart';
-import '../models/post.dart';
-import '../models/ride.dart';
+import '../models/post_model.dart';
+import '../models/ride_model.dart';
 import 'supabase_service.dart';
+import '../models/vehicletype_model.dart';
 
 /// Everything the customer fills in when publishing a cargo request.
 class CreateCargoPostRequest {
@@ -55,15 +55,15 @@ class CargoApi {
       : _client = client ?? SupabaseService.client;
 
   /// Loads all vehicle types (readable by everyone, even signed out).
-  Future<List<VehicleType>> loadVehicleTypes() async {
+  Future<List<VehicleTypeModel>> loadVehicleTypes() async {
     final rows = await _client.from('vehicle_types').select();
-    return rows.map(VehicleType.fromMap).toList();
+    return rows.map(VehicleTypeModel.fromMap).toList();
   }
 
   /// Publishes a new cargo request for the signed-in customer. The post
   /// starts as `open`, so active drivers can immediately see it and send
   /// offers. Throws if nobody is signed in or the addresses/weight are invalid.
-  Future<CargoPost> createPost(CreateCargoPostRequest request) async {
+  Future<PostModel> createPost(CreateCargoPostRequest request) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
       throw StateError('É necessário iniciar sessão para publicar uma carga.');
@@ -103,11 +103,11 @@ class CargoApi {
         .select()
         .single();
 
-    return CargoPost.fromMap(row);
+    return PostModel.fromMap(row);
   }
 
   /// The signed-in customer's own cargo posts, newest first.
-  Future<List<CargoPost>> fetchMyPosts() async {
+  Future<List<PostModel>> fetchMyPosts() async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
       throw StateError('É necessário iniciar sessão para ver as suas cargas.');
@@ -118,20 +118,20 @@ class CargoApi {
         .eq('user_id', userId)
         .eq('category', 'cargo')
         .order('created_at', ascending: false);
-    return rows.map(CargoPost.fromMap).toList();
+    return rows.map(PostModel.fromMap).toList();
   }
 
   /// Open cargo posts that a driver can bid on, newest first.
   /// The database only returns rows to active drivers, so a customer or a
   /// pending driver gets an empty list.
-  Future<List<CargoPost>> fetchOpenPosts() async {
+  Future<List<PostModel>> fetchOpenPosts() async {
     final rows = await _client
         .from('posts')
         .select()
         .eq('status', 'open')
         .eq('category', 'cargo')
         .order('created_at', ascending: false);
-    return rows.map(CargoPost.fromMap).toList();
+    return rows.map(PostModel.fromMap).toList();
   }
 
   /// Driver sends a price offer for a post. Only one offer per post is
@@ -241,7 +241,7 @@ class CargoApi {
   /// Customer accepts one offer. In a single database transaction this
   /// creates the ride (status `driver_assigned`), marks the post `matched`,
   /// accepts this offer and rejects the others. Returns the new ride.
-  Future<Ride> acceptOffer(String candidateId) async {
+  Future<RideModel> acceptOffer(String candidateId) async {
     final result = await _client.rpc(
       'accept_cargo_candidate',
       params: {'p_candidate_id': candidateId},
@@ -252,6 +252,6 @@ class CargoApi {
       );
     }
 
-    return Ride.fromMap(Map<String, dynamic>.from(result));
+    return RideModel.fromMap(Map<String, dynamic>.from(result));
   }
 }

@@ -8,7 +8,7 @@
 // ---------------------------------------------------------------------------
 
 /// A payment record. Maps to the `payments` table.
-class Payment {
+class PaymentModel {
   final String paymentId;
   final double amount;
 
@@ -23,7 +23,7 @@ class Payment {
   final String type;
   final DateTime? date;
 
-  const Payment({
+  const PaymentModel({
     required this.paymentId,
     required this.amount,
     this.method = 'cash',
@@ -32,8 +32,8 @@ class Payment {
     this.date,
   });
 
-  /// Builds a [Payment] from a row of the `payments` table.
-  factory Payment.fromMap(Map<String, dynamic> map) => Payment(
+  /// Builds a [PaymentModel] from a row of the `payments` table.
+  factory PaymentModel.fromMap(Map<String, dynamic> map) => PaymentModel(
         paymentId: map['payment_id'] as String,
         amount: (map['amount'] as num?)?.toDouble() ?? 0,
         method: map['method'] as String? ?? 'cash',
@@ -70,41 +70,5 @@ class DriverCashLedgerEntry {
         amount: (map['amount'] as num?)?.toDouble() ?? 0,
         balanceAfter: (map['balance_after'] as num?)?.toDouble() ?? 0,
         date: map['date'] != null ? DateTime.tryParse(map['date'] as String) : null,
-      );
-}
-
-/// A rating given after a ride. Maps to the `ratings` table.
-///
-/// One row per (ride, user, driver). It can carry the user's rating of the
-/// driver, the driver's rating of the user, or both. Values are 1 to 5.
-/// (Like the payment tables, `ratings` has no client policies yet.)
-class Rating {
-  final String ratingId;
-  final String userId;
-  final String driverId;
-  final String rideId;
-  final int? ratingToUser;
-  final int? ratingToDriver;
-  final DateTime? createdAt;
-
-  const Rating({
-    required this.ratingId,
-    required this.userId,
-    required this.driverId,
-    required this.rideId,
-    this.ratingToUser,
-    this.ratingToDriver,
-    this.createdAt,
-  });
-
-  /// Builds a [Rating] from a row of the `ratings` table.
-  factory Rating.fromMap(Map<String, dynamic> map) => Rating(
-        ratingId: map['rating_id'] as String,
-        userId: map['user_id'] as String,
-        driverId: map['driver_id'] as String,
-        rideId: map['ride_id'] as String,
-        ratingToUser: (map['rating_to_user'] as num?)?.toInt(),
-        ratingToDriver: (map['rating_to_driver'] as num?)?.toInt(),
-        createdAt: map['created_at'] != null ? DateTime.tryParse(map['created_at'] as String) : null,
       );
 }

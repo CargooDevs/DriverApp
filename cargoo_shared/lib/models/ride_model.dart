@@ -100,7 +100,7 @@ enum RideType {
 }
 
 /// A trip between a customer and a driver. Maps to the `rides` table.
-class Ride {
+class RideModel {
   final String rideId;
   final String userId;
 
@@ -115,7 +115,7 @@ class Ride {
   final RideType rideType;
   final DateTime? createdAt;
 
-  const Ride({
+  const RideModel({
     required this.rideId,
     required this.userId,
     this.driverId,
@@ -129,10 +129,10 @@ class Ride {
     this.createdAt,
   });
 
-  /// Builds a [Ride] from a row of the `rides` table. Also used for the JSON
+  /// Builds a [RideModel] from a row of the `rides` table. Also used for the JSON
   /// returned by the database functions `accept_cargo_candidate` and
   /// `accept_passenger_ride`.
-  factory Ride.fromMap(Map<String, dynamic> map) => Ride(
+  factory RideModel.fromMap(Map<String, dynamic> map) => RideModel(
         rideId: map['ride_id'] as String,
         userId: map['user_id'] as String,
         driverId: map['driver_id'] as String?,

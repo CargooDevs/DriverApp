@@ -24,15 +24,15 @@ class _DriverRegisterScreenState extends State<DriverRegisterScreen> {
 
   /// Vehicle types shown as chips. Starts with the offline fallback list and
   /// is replaced by the real `vehicle_types` rows once they load.
-  List<VehicleType> _vehicleTypes = VehicleType.fallback;
-  VehicleType? _selectedType;
+  List<VehicleTypeModel> _vehicleTypes = VehicleTypeModel.fallback;
+  VehicleTypeModel? _selectedType;
   bool _loading = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _selectedType = VehicleType.fallback.first;
+    _selectedType = VehicleTypeModel.fallback.first;
     _loadVehicleTypes();
   }
 

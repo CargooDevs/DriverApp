@@ -178,7 +178,7 @@ class _DriverProfileScreenState extends State<DriverProfileScreen> {
     final vehicleTitle = _vehicle == null
         ? 'Veículo não cadastrado'
         : '${_vehicle!['brand'] ?? ''} ${_vehicle!['model'] ?? ''}'.trim();
-    final vehicleType = VehicleType.fallback
+    final vehicleType = VehicleTypeModel.fallback
         .where((type) => type.id == _vehicle?['vehicle_type_id'])
         .firstOrNull;
 

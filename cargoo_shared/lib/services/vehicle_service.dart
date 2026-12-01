@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../models/core_models.dart';
 import 'supabase_service.dart';
+import '../models/vehicle_model.dart';
 
 /// Supabase calls for the signed-in driver's own vehicles (`vehicles` table).
 ///
@@ -16,7 +16,7 @@ class VehicleApi {
   /// the database. [vehicleTypeId] must be a real `vehicle_types` uuid (see
   /// `VehicleType.isFromDatabase`). The plate is stored in upper case so
   /// "ld-00-00-xx" and "LD-00-00-XX" count as the same plate.
-  Future<Vehicle> addMyVehicle({
+  Future<VehicleModel> addMyVehicle({
     required String vehicleTypeId,
     required String plateNumber,
     required String brand,
@@ -40,7 +40,7 @@ class VehicleApi {
           })
           .select()
           .single();
-      return Vehicle.fromMap(row);
+      return VehicleModel.fromMap(row);
     } on PostgrestException catch (e) {
       // 23505 = unique violation: the plate already exists.
       if (e.code == '23505') {
@@ -51,7 +51,7 @@ class VehicleApi {
   }
 
   /// The signed-in driver's vehicles, oldest first.
-  Future<List<Vehicle>> fetchMyVehicles() async {
+  Future<List<VehicleModel>> fetchMyVehicles() async {
     final driverId = _client.auth.currentUser?.id;
     if (driverId == null) return [];
     final rows = await _client
@@ -59,6 +59,6 @@ class VehicleApi {
         .select()
         .eq('driver_id', driverId)
         .order('created_at', ascending: true);
-    return rows.map(Vehicle.fromMap).toList();
+    return rows.map(VehicleModel.fromMap).toList();
   }
 }

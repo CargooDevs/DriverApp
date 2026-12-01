@@ -1,19 +1,20 @@
-export 'models/core_models.dart';
-export 'models/driver.dart';
-export 'models/post.dart';
-export 'models/ride.dart';
+export 'models/driver_model.dart';
+export 'models/vehicletype_model.dart';
+export 'models/post_model.dart';
+export 'models/vehicle_model.dart';
+export 'models/ride_model.dart';
 export 'models/hire_booking.dart';
-export 'models/chat.dart';
-export 'models/finance.dart';
+export 'models/chat_model.dart';
+export 'models/finance_model.dart';
 
 export 'theme/app_theme.dart';
 
 export 'services/supabase_service.dart';
-export 'services/cargo_api.dart';
-export 'services/ride_api.dart';
-export 'services/chat_helper.dart';
-export 'services/auth_api.dart';
-export 'services/vehicle_api.dart';
+export 'services/post_service.dart';
+export 'services/ride_service.dart';
+export 'services/chat_service.dart';
+export 'services/auth_service.dart';
+export 'services/vehicle_service.dart';
 
 export 'widgets/custom_button.dart';
 export 'widgets/custom_text_field.dart';

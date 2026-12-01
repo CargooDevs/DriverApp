@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../models/chat.dart';
+import '../models/chat_model.dart';
 import 'supabase_service.dart';
 
 /// Finds the existing conversation between this customer and driver, or

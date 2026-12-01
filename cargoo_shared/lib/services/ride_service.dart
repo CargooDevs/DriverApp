@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../models/ride.dart';
+import '../models/ride_model.dart';
 import 'supabase_service.dart';
 
 /// Supabase calls for passenger rides.
@@ -16,7 +16,7 @@ class RideApi {
 
   /// Customer asks for a ride. The ride is created as `searching` with no
   /// driver; the database rejects any other starting state.
-  Future<Ride> requestPassengerRide({
+  Future<RideModel> requestPassengerRide({
     required String pickUp,
     required String dropOff,
     required double totalFare,
@@ -44,13 +44,13 @@ class RideApi {
         })
         .select()
         .single();
-    return Ride.fromMap(row);
+    return RideModel.fromMap(row);
   }
 
   /// Customer cancels a ride that no driver has accepted yet. Throws if a
   /// driver got there first (the database only allows cancelling while the
   /// ride is still `searching` with no driver).
-  Future<Ride> cancelUnassignedRide(String rideId) async {
+  Future<RideModel> cancelUnassignedRide(String rideId) async {
     final row = await _client
         .from('rides')
         .update({'status': RideStatus.cancelled.toDb()})
@@ -60,35 +60,35 @@ class RideApi {
     if (row == null) {
       throw StateError('Esta corrida já foi aceite por um motorista.');
     }
-    return Ride.fromMap(row);
+    return RideModel.fromMap(row);
   }
 
   /// Live updates for one ride (status, driver...). Emits null if the ride
   /// cannot be found or is not visible to the signed-in user.
-  Stream<Ride?> watchRide(String rideId) {
+  Stream<RideModel?> watchRide(String rideId) {
     return _client
         .from('rides')
         .stream(primaryKey: ['ride_id'])
         .eq('ride_id', rideId)
-        .map((rows) => rows.isEmpty ? null : Ride.fromMap(rows.first));
+        .map((rows) => rows.isEmpty ? null : RideModel.fromMap(rows.first));
   }
 
   /// Passenger rides still waiting for a driver, newest first. Only active
   /// drivers get rows back. Call it again to refresh the list.
-  Future<List<Ride>> fetchSearchingRides() async {
+  Future<List<RideModel>> fetchSearchingRides() async {
     final rows = await _client
         .from('rides')
         .select()
         .eq('status', RideStatus.searching.toDb())
         .eq('ride_type', RideType.passenger.toDb())
         .order('created_at', ascending: false);
-    return rows.map(Ride.fromMap).toList();
+    return rows.map(RideModel.fromMap).toList();
   }
 
   /// Driver takes a waiting ride. The database function locks the ride, so if
   /// two drivers tap at once only one succeeds; the other gets an error.
   /// Returns the updated ride (status `driver_assigned`).
-  Future<Ride> acceptPassengerRide(String rideId) async {
+  Future<RideModel> acceptPassengerRide(String rideId) async {
     final result = await _client.rpc(
       'accept_passenger_ride',
       params: {'p_ride_id': rideId},
@@ -99,6 +99,6 @@ class RideApi {
       );
     }
 
-    return Ride.fromMap(Map<String, dynamic>.from(result));
+    return RideModel.fromMap(Map<String, dynamic>.from(result));
   }
 }

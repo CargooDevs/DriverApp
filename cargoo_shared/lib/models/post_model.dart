@@ -11,7 +11,7 @@
 
 /// A request published by a customer. Maps to the `posts` table.
 /// Used for cargo today; `category` leaves room for other post types later.
-class CargoPost {
+class PostModel {
   final String postId;
   final String userId;
 
@@ -35,7 +35,7 @@ class CargoPost {
   final String dropoffAddress;
   final DateTime? createdAt;
 
-  const CargoPost({
+  const PostModel({
     required this.postId,
     required this.userId,
     this.rideId,
@@ -55,8 +55,8 @@ class CargoPost {
   /// True while drivers can still send offers.
   bool get isOpen => status == 'open';
 
-  /// Builds a [CargoPost] from a row of the `posts` table.
-  factory CargoPost.fromMap(Map<String, dynamic> map) => CargoPost(
+  /// Builds a [PostModel] from a row of the `posts` table.
+  factory PostModel.fromMap(Map<String, dynamic> map) => PostModel(
         postId: map['post_id'] as String,
         userId: map['user_id'] as String,
         rideId: map['ride_id'] as String?,
