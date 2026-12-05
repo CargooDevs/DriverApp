@@ -1,3 +1,4 @@
+import 'geo.dart';
 // ---------------------------------------------------------------------------
 // Models for the cargo marketplace.
 //
@@ -34,6 +35,11 @@ class PostModel {
   final String pickupAddress;
   final String dropoffAddress;
   final DateTime? createdAt;
+  /// Map positions of the pick-up and drop-off. Null for posts created before
+  /// locations were stored.
+  final GeoPoint? pickupPoint;
+  final GeoPoint? dropoffPoint;
+
 
   const PostModel({
     required this.postId,
@@ -50,6 +56,8 @@ class PostModel {
     required this.pickupAddress,
     required this.dropoffAddress,
     this.createdAt,
+    this.pickupPoint,
+    this.dropoffPoint,
   });
 
   /// True while drivers can still send offers.
@@ -71,6 +79,8 @@ class PostModel {
         pickupAddress: map['pickup_address'] as String? ?? '',
         dropoffAddress: map['dropoff_address'] as String? ?? '',
         createdAt: map['created_at'] != null ? DateTime.tryParse(map['created_at'] as String) : null,
+        pickupPoint: GeoPoint.fromColumns(map, 'pickup_lat', 'pickup_lng'),
+        dropoffPoint: GeoPoint.fromColumns(map, 'dropoff_lat', 'dropoff_lng'),
       );
 }
 

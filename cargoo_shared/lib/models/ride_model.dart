@@ -1,3 +1,4 @@
+import '../models/geo.dart';
 /// Where a ride is in its life. The database stores these as text in
 /// `rides.status`.
 ///
@@ -114,6 +115,19 @@ class RideModel {
   final String? convId;
   final RideType rideType;
   final DateTime? createdAt;
+  /// Where the customer is picked up / dropped off. Null for rides created
+  /// before locations were stored.
+  final GeoPoint? pickupPoint;
+  final GeoPoint? dropoffPoint;
+
+  /// Route length in metres and expected travel time in seconds, as computed
+  /// by the routing API when the ride was requested.
+  final int? distanceM;
+  final int? durationS;
+
+  /// The route line, encoded as a string, so the ride can be redrawn on a map
+  /// later without paying for another routing call.
+  final String? routePolyline;
 
   const RideModel({
     required this.rideId,
@@ -127,6 +141,11 @@ class RideModel {
     this.convId,
     this.rideType = RideType.passenger,
     this.createdAt,
+    this.pickupPoint,
+    this.dropoffPoint,
+    this.distanceM,
+    this.durationS,
+    this.routePolyline,
   });
 
   /// Builds a [RideModel] from a row of the `rides` table. Also used for the JSON
@@ -144,5 +163,10 @@ class RideModel {
         convId: map['conv_id'] as String?,
         rideType: RideType.fromDb(map['ride_type'] as String?),
         createdAt: map['created_at'] != null ? DateTime.tryParse(map['created_at'] as String) : null,
+        pickupPoint: GeoPoint.fromColumns(map, 'pickup_lat', 'pickup_lng'),
+        dropoffPoint: GeoPoint.fromColumns(map, 'dropoff_lat', 'dropoff_lng'),
+        distanceM: (map['distance_m'] as num?)?.toInt(),
+        durationS: (map['duration_s'] as num?)?.toInt(),
+        routePolyline: map['route_polyline'] as String?,
       );
 }
